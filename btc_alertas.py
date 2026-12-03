@@ -165,6 +165,7 @@ def analyze(cs, fund):
     if len(hi) < 2 or len(lo) < 2:
         return info
     last = cs[-1]
+    info["swing_low"] = cs[lo[-1]]["l"]
     body = abs(last["c"] - last["o"]) or 1e-9
     up_w = last["h"] - max(last["o"], last["c"])
     dn_w = min(last["o"], last["c"]) - last["l"]
