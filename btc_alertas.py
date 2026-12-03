@@ -31,6 +31,11 @@ CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 # =================================================================
 
 
+def m(x):
+    """Dinero: sin decimales si >= 1000, con 2 si no."""
+    return f"${x:,.0f}" if abs(x) >= 1000 else f"${x:,.2f}"
+
+
 def get(url, params=None):
     r = requests.get(url, params=params, timeout=15)
     r.raise_for_status()
@@ -174,7 +179,7 @@ def analyze(cs, fund):
     for ratio, lvl in levels.items():
         touched = last["h"] >= lvl * (1 - FIB_TOL_PCT / 100)
         if touched and last["c"] < lvl and up_w >= body:       # rechazo
-            why = [f"Rechazo en Fib {ratio} (${lvl:,.0f}) con mecha superior"]
+            why = [f"Rechazo en Fib {ratio} ({m(lvl)}) con mecha superior"]
             conf = 0
             if r[-1] > 55: conf += 1; why.append(f"RSI {r[-1]:.0f} (alto)")
             if bear_div: conf += 1; why.append("Divergencia bajista RSI")
@@ -194,7 +199,7 @@ def analyze(cs, fund):
     # ---------- LONG: barrido de mínimo (liquidez) + recuperación ----------
     swing_low = cs[lo[-1]]["l"]
     if last["l"] < swing_low and last["c"] > swing_low and dn_w >= body:
-        why = [f"Barrido de mínimo ${swing_low:,.0f} y recuperación"]
+        why = [f"Barrido de mínimo {m(swing_low)} y recuperación"]
         conf = 0
         if r[-1] < 40: conf += 1; why.append(f"RSI {r[-1]:.0f} (bajo)")
         if bull_div: conf += 1; why.append("Divergencia alcista RSI")
@@ -216,16 +221,16 @@ def build_msg(s):
     short = s["side"] == "SHORT"
     icon = "🔴" if short else "🟢"
     accion = "VENDER (SHORT)" if short else "COMPRAR (LONG)"
-    t1, t2, t3 = (f"${t:,.0f}" for t in s["tps"])
+    t1, t2, t3 = (f"{m(t)}" for t in s["tps"])
     txt = (f"{icon} AVISO: {accion} {SYMBOL} x{LEVERAGE}\n\n"
            "QUÉ HACER:\n"
            f"1) Abre un {s['side']} en {SYMBOL}, x{LEVERAGE}, margen aislado.\n"
-           f"2) Entrada: cerca de ${s['entry']:,.0f}\n"
-           f"3) STOP LOSS (obligatorio): ${s['sl']:,.0f} ({sl_pct:.1f}% en contra)\n"
+           f"2) Entrada: cerca de {m(s['entry'])}\n"
+           f"3) STOP LOSS (obligatorio): {m(s['sl'])} ({sl_pct:.1f}% en contra)\n"
            f"4) Objetivos: {t1} -> cierra la mitad y mueve el stop a la entrada; "
            f"{t2} y {t3} -> cierra el resto\n"
-           f"5) Margen a usar: ${margin:,.0f} (posición de ${notional:,.0f})\n\n"
-           f"Si salta el stop pierdes unos ${perdida:,.0f} (~{RISK_PCT:.0f}% de tu capital).\n\n"
+           f"5) Margen a usar: {m(margin)} (posición de {m(notional)})\n\n"
+           f"Si salta el stop pierdes unos {m(perdida)} (~{RISK_PCT:.0f}% de tu capital).\n\n"
            "POR QUÉ AHORA:\n- " + "\n- ".join(s["why"]) +
            "\n\nReglas: no muevas el stop en contra, no añadas más posición, y si no lo ves claro, no entres. "
            "Es solo un aviso, decides tú.")
@@ -260,7 +265,7 @@ def main():
             today = dt.datetime.now(dt.timezone.utc).date().isoformat()
             if mode == "test":
                 fund_txt = "n/d" if f is None else f"{f:.4f}%"
-                tg(f"✅ Conexión OK ({src}). BTC ${info['px']:,.0f} | RSI {info['rsi']:.0f} | funding {fund_txt}")
+                tg(f"✅ Conexión OK ({src}). BTC {m(info['px'])} | RSI {info['rsi']:.0f} | funding {fund_txt}")
                 print({k: v for k, v in info.items() if k != "signal"})
                 return
             s = info["signal"]
