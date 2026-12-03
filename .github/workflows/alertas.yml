@@ -1,8 +1,10 @@
 name: alertas-btc
 on:
   schedule:
-    - cron: "17 * * * *"   # minuto 2 de cada hora (UTC); para 4h cambia INTERVAL y usa "2 */4 * * *"
-  workflow_dispatch:       # botón "Run workflow" = prueba de conexión
+    - cron: "17 * * * *"   # minuto 17 de cada hora (UTC)
+  workflow_dispatch:       # botón "Run workflow" = prueba
+permissions:
+  contents: write          # para guardar docs/data.json
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -18,3 +20,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CAPITAL: ${{ secrets.CAPITAL || '1000' }}
         run: python alertas_multi.py ${{ github.event_name == 'workflow_dispatch' && '--test' || '' }}
+      - name: Guardar datos de la app
+        run: |
+          git config user.name "alertas-bot"
+          git config user.email "alertas-bot@users.noreply.github.com"
+          git add docs/data.json
+          git diff --cached --quiet || (git commit -m "datos" && git push)
