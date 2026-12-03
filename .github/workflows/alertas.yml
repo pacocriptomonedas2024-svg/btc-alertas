@@ -1,7 +1,7 @@
 name: alertas-btc
 on:
   schedule:
-    - cron: "2 * * * *"   # minuto 2 de cada hora (UTC); para 4h cambia INTERVAL y usa "2 */4 * * *"
+    - cron: "17 * * * *"   # minuto 2 de cada hora (UTC); para 4h cambia INTERVAL y usa "2 */4 * * *"
   workflow_dispatch:       # botón "Run workflow" = prueba de conexión
 jobs:
   run:
