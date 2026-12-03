@@ -17,4 +17,4 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CAPITAL: ${{ secrets.CAPITAL || '1000' }}
-        run: python btc_alertas.py ${{ github.event_name == 'workflow_dispatch' && '--test' || '--once' }}
+        run: python alertas_multi.py ${{ github.event_name == 'workflow_dispatch' && '--test' || '' }}
