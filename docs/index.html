@@ -1,1 +1,124 @@
 
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Mercados ahora</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e3e6eb;--g:#12805c;--r:#c4302b;--a:#b7791f;--gb:#e3f5ed;--rb:#fdeceb;--ab:#fdf3dc;--nb:#eef0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--tx:#e6edf3;--mu:#8b949e;--bd:#2a313c;--g:#3fb950;--r:#f85149;--a:#d29922;--gb:#12261a;--rb:#2d1517;--ab:#2b2210;--nb:#21262d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 2px}
+.mu{color:var(--mu);font-size:13px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px}
+button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font:inherit}
+.sent{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.card.op{border-color:var(--g)}.card.ca{border-color:var(--a)}.card.no{border-color:var(--r)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nm{font-weight:700;font-size:17px}.px{font-weight:700;font-size:17px}
+.chip{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.c-op{background:var(--gb);color:var(--g)}.c-ca{background:var(--ab);color:var(--a)}.c-no{background:var(--rb);color:var(--r)}.c-es{background:var(--nb);color:var(--mu)}
+.up{color:var(--g)}.dn{color:var(--r)}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:13px;color:var(--mu)}
+.sig{border-radius:10px;padding:10px;margin-top:8px;background:var(--nb)}
+.sig.s{background:var(--rb)}.sig.l{background:var(--gb)}
+.sig b.t{font-size:16px}
+.sig table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}
+.sig td{padding:2px 0}.sig td:last-child{text-align:right;font-weight:600}
+ul{margin:4px 0 0 18px;padding:0;font-size:13px}
+.wait{font-size:13px;margin-top:8px}
+svg{display:block;width:100%;height:36px}
+.foot{font-size:12px;color:var(--mu);margin:16px 0 28px}
+.warn{background:var(--ab);color:var(--a);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mercados ahora</h1>
+  <div class="bar"><span class="mu" id="upd">Cargando…</span><button id="re">Actualizar</button></div>
+  <div id="warn"></div>
+  <div id="sent"></div>
+  <div id="list"></div>
+  <p class="foot">Los datos se recalculan cada hora con Fibonacci, estructura de swings (Elliott aproximado), barridos de liquidez, RSI, funding, índice de miedo y codicia y los fundamentales que tú defines. Es información, no asesoramiento financiero. Con apalancamiento puedes perder todo el margen.</p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm = x => {
+  if (x == null || isNaN(x)) return '–';
+  const big = Math.abs(x) >= 1000;
+  return '$' + Number(x).toLocaleString('es-ES', {minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2});
+};
+function spark(v, up) {
+  if (!v || v.length < 2) return '';
+  const mn = Math.min(...v), mx = Math.max(...v), w = 300, h = 36;
+  const pts = v.map((y, i) => (i / (v.length - 1) * w).toFixed(1) + ',' + (h - 2 - (y - mn) / ((mx - mn) || 1) * (h - 4)).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${up ? 'var(--g)' : 'var(--r)'}" stroke-width="2" points="${pts}"/></svg>`;
+}
+const CLS = {'OPERABLE': ['op', 'c-op', '🟢 Operable'], 'CON CAUTELA': ['ca', 'c-ca', '🟡 Con cautela'],
+             'NO RECOMENDADO': ['no', 'c-no', '🔴 No recomendado'], 'ESPERAR': ['', 'c-es', '⚪ Esperar']};
+const ORDER = {'OPERABLE': 0, 'CON CAUTELA': 1, 'NO RECOMENDADO': 2, 'ESPERAR': 3};
+
+function card(a) {
+  if (a.error) return `<div class="card"><div class="row"><span class="nm">${esc(a.nombre)}</span><span class="chip c-es">Sin datos</span></div><div class="mu">${esc(a.error)}</div></div>`;
+  const [bc, cc, label] = CLS[a.veredicto] || CLS['ESPERAR'];
+  const up = a.chg >= 0;
+  let h = `<div class="card ${bc}"><div class="row"><div><div class="nm">${esc(a.nombre)} <span class="mu">${esc(a.name)}</span></div>
+    <span class="${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${a.chg.toFixed(1)}%</span></div>
+    <div style="text-align:right"><div class="px">${fm(a.price)}</div><span class="chip ${cc}">${label}</span></div></div>
+    ${spark(a.spark, up)}
+    <div class="kv"><span>RSI ${a.rsi.toFixed(0)}</span><span>Tendencia ${esc(a.tendencia)}</span>
+    ${a.funding != null ? `<span>Funding ${a.funding.toFixed(3)}%</span>` : ''}
+    ${a.abierto ? '' : '<span>🔒 Mercado cerrado</span>'}</div>`;
+  const s = a.senal;
+  if (s) {
+    const short = s.side === 'SHORT';
+    h += `<div class="sig ${short ? 's' : 'l'}"><b class="t">${short ? '🔴 VENDER (SHORT)' : '🟢 COMPRAR (LONG)'} x${a.lev}</b>
+      <table><tr><td>Entrada</td><td>${fm(s.entry)}</td></tr>
+      <tr><td>Stop loss (obligatorio)</td><td>${fm(s.sl)} (${s.sl_pct.toFixed(1)}%)</td></tr>
+      <tr><td>Objetivo 1 (cierra la mitad)</td><td>${fm(s.tps[0])}</td></tr>
+      <tr><td>Objetivo 2</td><td>${fm(s.tps[1])}</td></tr>
+      <tr><td>Objetivo 3</td><td>${fm(s.tps[2])}</td></tr>
+      <tr><td>Margen sugerido</td><td>${fm(s.margin)}</td></tr></table>
+      <div class="mu">Por qué ahora:</div><ul>${s.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+      ${a.notas.length ? `<div class="mu" style="margin-top:6px">Contexto: ${esc(a.notas.join(' · '))}</div>` : ''}</div>`;
+  } else {
+    h += `<div class="wait"><b>Esperando.</b> `;
+    if (a.fib_up) h += `Short si rebota a ${fm(a.fib_up)} y es rechazado. `;
+    if (a.swing_low) h += `Long si barre ${fm(a.swing_low)} y recupera.`;
+    if (!a.fib_up && !a.swing_low) h += 'Sin niveles claros ahora.';
+    h += '</div>';
+  }
+  if (a.fund_nota) h += `<div class="mu" style="margin-top:6px">Fundamentales: ${esc(a.fund_nota)}</div>`;
+  return h + '</div>';
+}
+
+function render(d) {
+  const t = new Date(d.actualizado), min = Math.round((Date.now() - t) / 60000);
+  $('#upd').textContent = 'Actualizado ' + (min < 60 ? `hace ${min} min` : `hace ${Math.round(min / 60)} h`) +
+    ' · ' + t.toLocaleString('es-ES', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+  $('#warn').innerHTML = min > 150 ? '<div class="warn">Los datos tienen más de 2 horas: el programa de GitHub puede estar retrasado.</div>' : '';
+  $('#sent').innerHTML = d.fear_greed != null
+    ? `<div class="sent"><b>Sentimiento cripto:</b> ${d.fear_greed}/100 (${esc(d.fear_greed_texto)})<div class="mu">Miedo extremo favorece rebotes, pero con tendencia bajista un rebote puede ser trampa.</div></div>` : '';
+  const list = [...d.activos].sort((x, y) => (ORDER[x.veredicto] ?? 4) - (ORDER[y.veredicto] ?? 4));
+  $('#list').innerHTML = list.map(card).join('');
+}
+async function load() {
+  try {
+    const r = await fetch('data.json?' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  } catch (e) {
+    $('#upd').textContent = 'Aún no hay datos. Ejecuta el workflow en GitHub Actions.';
+  }
+}
+$('#re').onclick = load;
+load();
+</script>
+</body>
+</html>
