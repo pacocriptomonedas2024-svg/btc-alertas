@@ -1,0 +1,9 @@
+{
+  "BTC":   {"sesgo": -1, "nota": "Salidas de ETF y subida de tipos probable el 9 dic (Fed)"},
+  "ETH":   {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"},
+  "SOL":   {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"},
+  "GOOGL": {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"},
+  "MSFT":  {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"},
+  "META":  {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"},
+  "NVDA":  {"sesgo": 0,  "nota": "Sin revisar: edita este archivo"}
+}
